@@ -8,7 +8,7 @@
 
 Вся логика рендеринга и обработки событий выполняется внутри бесконечного цикла `while (!done)`. Каждый кадр начинается с инициализации кадров ImGui, отрисовки интерфейса и вывода через DirectX 11:
 
-bool done = false;
+'bool done = false;
 while (!done)
 {
     MSG msg;
@@ -35,7 +35,7 @@ while (!done)
 
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
     g_pSwapChain->Present(1, 0);
-}
+}'
 
 ---
 

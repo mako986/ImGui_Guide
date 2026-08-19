@@ -6,10 +6,11 @@
 
 ## 1. Структура главного цикла
 
-Вся логика рендеринга и обработки событий выполняется внутри бесконечного цикла `while (!done)`. Каждый кадр начинается с инициализации кадров ImGui, отрисовки интерфейса и вывода через DirectX 11.
+Вся логика рендеринга и обработки событий выполняется внутри бесконечного цикла. Каждый кадр начинается с инициализации кадров ImGui, отрисовки интерфейса и вывода через DirectX 11.
 
-Пример кода главного цикла:
+Пример реализации главного цикла приложения:
 
+```
 bool done = false;
 while (!done)
 {
@@ -28,7 +29,7 @@ while (!done)
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
-    // === ТВОЙ КОД ИНТЕРФЕЙСА ПИШЕТСЯ ЗДЕСЬ ===
+    // Здесь размещается логика пользовательского интерфейса
 
     ImGui::Render();
     const float clear_color[4] = { 0.0f, 0.0f, 0.0f, 1.00f };
@@ -38,18 +39,17 @@ while (!done)
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
     g_pSwapChain->Present(1, 0);
 }
-
----
-
+```
 ## 2. Создание окон внутри фонового контейнера
-
-Шаблон использует фоновое невидимое окно (`BackgroundWindow`) на весь экран, внутри которого можно размещать свои рабочие окна. 
+Шаблон использует фоновое невидимое окно (BackgroundWindow) на весь экран, внутри которого можно размещать свои рабочие окна.
 
 Пример создания двух независимых окон (панель управления слева и информационная панель справа):
 
+
+``` 
 // Фоновый контейнер на весь экран
 ImGui::SetNextWindowPos(ImVec2(0, 0));
-ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+ImGui::SetNextWindowSize(ImVec2(0, 0)); // Автоматический размер под дисплей
 ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoBringToFrontOnFocus;
 
 ImGui::Begin("BackgroundWindow", nullptr, flags);
@@ -60,17 +60,17 @@ ImGui::Begin("BackgroundWindow", nullptr, flags);
 
     ImGui::Begin("Control Panel##left", nullptr, ImGuiWindowFlags_NoCollapse);
     {
-        ImGui::Text("Upravlenie");
+        ImGui::Text("Управление");
         ImGui::Separator();
 
         static bool toggleFeature = false;
-        ImGui::Checkbox("Vklyuchit funkciyu", &toggleFeature);
+        ImGui::Checkbox("Включить функцию", &toggleFeature);
 
         static float sliderVal = 50.0f;
-        ImGui::SliderFloat("Skorost", &sliderVal, 0.0f, 100.0f);
+        ImGui::SliderFloat("Скорость", &sliderVal, 0.0f, 100.0f);
 
-        if (ImGui::Button("Nazhmi menya")) {
-            // Действие при клике
+        if (ImGui::Button("Нажми меня")) {
+            // Обработка нажатия
         }
     }
     ImGui::End();
@@ -81,44 +81,49 @@ ImGui::Begin("BackgroundWindow", nullptr, flags);
 
     ImGui::Begin("Information##right", nullptr, ImGuiWindowFlags_NoCollapse);
     {
-        ImGui::Text("Informaciya");
+        ImGui::Text("Информация");
         ImGui::Separator();
 
-        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "Status: OK");
+        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "Статус: OK");
 
         static char textBuf[128] = "";
-        ImGui::InputText("Vvod", textBuf, IM_ARRAYSIZE(textBuf));
+        ImGui::InputText("Ввод", textBuf, IM_ARRAYSIZE(textBuf));
     }
     ImGui::End();
 }
 ImGui::End();
-
----
-
+```
 ## 3. Основные виджеты ImGui
+Текст:
 
-* Текст:
-  ImGui::Text("Обычный текст");
-  ImGui::TextColored(ImVec4(1, 0, 0, 1), "Цветной текст");
-  ImGui::Separator(); // Линия-разделитель
 
-* Кнопки:
-  if (ImGui::Button("Кнопка")) {
-      // Код при нажатии
-  }
+```
+ImGui::Text("Обычный текст");
+ImGui::TextColored(ImVec4(1, 0, 0, 1), "Цветной текст");
+ImGui::Separator(); // Линия-разделитель
+Кнопки:
 
-* Чекбоксы:
-  static bool check = false;
-  ImGui::Checkbox("Включить", &check);
 
-* Слайдеры:
-  static float value = 10.0f;
-  ImGui::SliderFloat("Значение", &value, 0.0f, 100.0f);
+if (ImGui::Button("Кнопка")) {
+    // Действие при клике
+}
+```
+## Чекбоксы:
 
----
+```
+static bool check = false;
+ImGui::Checkbox("Включить", &check);
+```
+## Слайдеры:
 
+
+```
+static float value = 10.0f;
+ImGui::SliderFloat("Значение", &value, 0.0f, 100.0f);
+```
 ## 4. Важные правила разработки
+Использование static: Так как ImGui перерисовывает интерфейс каждый кадр, переменные для элементов управления должны иметь модификатор static, чтобы сохранять состояние между итерациями.
 
-1. Использование `static`: Так как ImGui рисует интерфейс заново каждый кадр, переменные для чекбоксов, слайдеров и полей ввода обязательно должны иметь модификатор `static`, иначе их значения будут сбрасываться до нуля в следующем кадре.
-2. Уникальные ID (`##`): Если у тебя несколько окон или элементов с одинаковым названием, добавляй скрытый идентификатор через `##` (например, `"Menu##1"` и `"Menu##2"`), чтобы ImGui их не путал.
-3. Закрытие окон: Каждый вызов `ImGui::Begin()` **обязан** заканчиваться вызовом `ImGui::End()`.
+Уникальные ID (##): При создании нескольких одинаковых названий окон или элементов используйте скрытые идентификаторы через ## (например, "Menu##1"), чтобы избежать конфликтов в ImGui.
+
+Закрытие окон: Каждый вызов ImGui::Begin() строго должен сопровождаться соответствующим вызовом ImGui::End().
